@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>四时流转，一卡知节气</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+        }
+        html{
+            overflow-x:hidden;
+            overflow-y:auto;
+            scroll-behavior: smooth;
+        }
+        body {
+            display: flex;
+            align-items: center;
+            flex-direction: column;
+            background-image: linear-gradient(to top, #9795f0 0%, #fbc8d4 100%);
+            overflow-x: hidden;
+            min-height:100vh;
+            margin:0;
+            padding:0;
+            /* 注意：这里不要用 justify-content:center，否则超出视口的页面顶部会被 flex 裁剪、锚点跳不到；
+               各页的垂直居中由下面的 .page 自己负责 */
+        }
+        .page {
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 20px;
+        }
+        .page2{
+            background:#fef6fc;
+        }
+        .page3{
+            background:#eef3ff;
+        }
+        h1 {
+            color:rgb(80, 74, 74);
+            margin-bottom:24px;
+            text-align:center;
+        }
+        ul{
+            margin:20px 0;
+            text-align:center;
+        }
+        li{
+            margin:8px 0;
+            list-style:none;
+        }
+        a{
+            color:#554477;
+            text-decoration:none;
+        }
+
+        /* 首页 4图3D旋转轮播（竖版 9:16；想改横版 16:9，把下面 aspect-ratio 改成 16 / 9 即可） */
+        .shell {
+            --card-w: min(72vw, 300px); /* 卡片宽度，圆环半径按它的一半自适应 */
+            position: relative;
+            width: var(--card-w);
+            aspect-ratio: 9 / 16;
+            margin: 30px 0;
+            color: white;
+            perspective: 1000px;
+            transform-origin: center;
+        }
+        .content {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-origin: center;
+            transform-style: preserve-3d;
+            transform: translateZ(calc(var(--card-w) / -2)) rotateY(0);
+            animation: carousel 9s infinite cubic-bezier(0.77, 0, 0.175, 1) forwards;
+        }
+        .item {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            background-size: cover;
+            background-position: center;
+            -webkit-box-reflect: below 20px -webkit-linear-gradient(transparent 50%, rgba(255, 255, 255, 0.3));
+        }
+        /* 轮播占位：url 在最上层，图片缺失时透出下面的渐变；后期放好图后可删掉渐变只留 url */
+        .item:nth-child(1) {
+            background-image: url(./images/qinming.png), linear-gradient(135deg,#a7f3d0,#6ee7b7);
+            transform: rotateY(0deg) translateZ(calc(var(--card-w) / 2));
+        }
+        .item:nth-child(2) {
+            background-image: url(./images/dashu.png), linear-gradient(135deg,#93c5fd,#60a5fa);
+            transform: rotateY(90deg) translateZ(calc(var(--card-w) / 2));
+        }
+        .item:nth-child(3) {
+            background-image: url(./images/bailu.png), linear-gradient(135deg,#fcd34d,#fb923c);
+            transform: rotateY(180deg) translateZ(calc(var(--card-w) / 2));
+        }
+        .item:nth-child(4) {
+            background-image: url(./images/dahan.png), linear-gradient(135deg,#c7d2fe,#a5b4fc);
+            transform: rotateY(270deg) translateZ(calc(var(--card-w) / 2));
+        }
+        @keyframes carousel {
+            0%,20% { transform: translateZ(calc(var(--card-w) / -2)) rotateY(0deg); }
+            25%,45% { transform: translateZ(calc(var(--card-w) / -2)) rotateY(-90deg); }
+            50%,70% { transform: translateZ(calc(var(--card-w) / -2)) rotateY(-180deg); }
+            75%,95% { transform: translateZ(calc(var(--card-w) / -2)) rotateY(-270deg); }
+            100% { transform: translateZ(calc(var(--card-w) / -2)) rotateY(-360deg); }
+        }
+
+        /* 首页主视觉：16:9 横版 */
+        .hero-ph {
+            width: 92%;
+            max-width: 980px;
+            aspect-ratio: 16 / 9;
+            border-radius: 16px;
+            margin: 10px auto 24px;
+            overflow: hidden;
+            position: relative;
+            background: linear-gradient(135deg,#9795f0,#fbc8d4);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+        .hero-ph img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .hero-ph .ph-text {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0 20px; text-align: center;
+            color: rgba(255,255,255,0.9);
+            font-size: 15px;
+        }
+
+/* ========== page2 倾斜悬浮卡片【竖版 9:16】 ========== */
+.page2-card-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    transform-style: preserve-3d;
+    perspective: 900px;
+    margin-top: 20px;
+}
+
+.page2-card-wrap .page2-card-box {
+    position: relative;
+    width: 220px;
+    aspect-ratio: 9 / 16;
+    transition: 0.3s;
+    overflow: hidden;
+    margin: 25px;
+    transform: rotateY(0deg);
+    transition-delay: .1s;
+    border-radius: 5px;
+    border: #fff 5px solid;
+}
+
+.page2-card-wrap:hover .page2-card-box {
+    transform: rotateY(20deg);
+}
+
+.page2-card-wrap .page2-card-box:hover {
+    transform: rotateY(0deg) scale(1.2);
+    box-shadow: 0 25px 40px rgba(69, 69, 69, 0.7);
+    z-index: 1;
+}
+
+.page2-card-wrap .page2-card-box:hover ~ .page2-card-box {
+    transform: rotateY(-20deg);
+}
+
+.page2-card-wrap .page2-card-box .images {
+    width: 100%;
+    height: 100%;
+}
+
+.page2-card-wrap .page2-card-box .images img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.page2-card-wrap .page2-card-box .card-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 999;
+    padding: 15px;
+}
+
+.page2-card-wrap .page2-card-box .card-content h2 {
+    color: rgb(210, 140, 140);
+    transition: 0.3s;
+    font-size: 18px;
+    transform: translateY(-100px);
+}
+
+.page2-card-wrap .page2-card-box:hover .card-content h2 {
+    transform: translateY(-10px);
+}
+
+.page2-card-wrap .page2-card-box .card-content p {
+    color: rgb(0, 0, 0);
+    transition: 0.3s;
+    font-size: 13px;
+    line-height: 1.5;
+    transform: translateY(520px);
+    background-color: rgba(255, 255, 255, 0.75);
+    padding: 10px;
+    border-radius: 6px;
+}
+
+.page2-card-wrap .page2-card-box:hover .card-content p {
+    transform: translateY(180px);
+}
+
+/* 移动端适配 */
+@media(max-width: 768px) {
+    .page2-card-wrap .page2-card-box {
+        width: 160px;
+        margin: 18px;
+    }
+
+    .page2-card-wrap .page2-card-box:hover {
+        transform: rotateY(0deg) scale(1.12);
+    }
+
+    .page2-card-wrap .page2-card-box .card-content h2 {
+        font-size: 16px;
+    }
+
+    .page2-card-wrap .page2-card-box .card-content p {
+        font-size: 12px;
+        transform: translateY(420px);
+    }
+
+    .page2-card-wrap .page2-card-box:hover .card-content p {
+        transform: translateY(140px);
+    }
+}
+
+
+        /* ========== page3 东南西北 四棱锥开合【隔离前缀 origami-】 ========== */
+        .page3 .origami-stage {
+            position: relative;
+            width: min(78vw, 300px);
+            height: min(78vw, 300px);
+            margin: 30px 0;
+            perspective: 1100px;
+            transform-style: preserve-3d;
+            transform: rotateX(10deg); /* 轻微俯视，让立起的锥面更有立体感 */
+        }
+        .page3 .fold {
+            position: absolute;
+            overflow: hidden;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            z-index: 2;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+        }
+        .page3 .fold img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none; /* 演示阶段先隐藏图片；换回图片时把这行改回 block */
+            pointer-events: none;
+        }
+        /* 演示用纯色区分四个角面（换回图片时删除下面四行背景色即可） */
+        .page3 .fold-front { background: #f87171; } /* 前：红 */
+        .page3 .fold-back  { background: #60a5fa; } /* 后：蓝 */
+        .page3 .fold-left  { background: #34d399; } /* 左：绿 */
+        .page3 .fold-right { background: #fbbf24; } /* 右：黄 */
+        /* 前面：铰链在底边，三角尖朝中心 */
+        .page3 .fold-front {
+            left: 0; bottom: 0; width: 100%; height: 50%;
+            transform-origin: bottom center;
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+            animation: openFront 6s ease-in-out infinite;
+        }
+        /* 后面：铰链在顶边，三角尖朝中心 */
+        .page3 .fold-back {
+            left: 0; top: 0; width: 100%; height: 50%;
+            transform-origin: top center;
+            clip-path: polygon(50% 100%, 100% 0, 0 0);
+            animation: openBack 6s ease-in-out infinite;
+        }
+        /* 左面：铰链在左边，三角尖朝中心 */
+        .page3 .fold-left {
+            left: 0; top: 0; width: 50%; height: 100%;
+            transform-origin: left center;
+            clip-path: polygon(100% 50%, 0 0, 0 100%);
+            animation: openLeft 6s ease-in-out infinite;
+        }
+        /* 右面：铰链在右边，三角尖朝中心 */
+        .page3 .fold-right {
+            right: 0; top: 0; width: 50%; height: 100%;
+            transform-origin: right center;
+            clip-path: polygon(0 50%, 100% 0, 100% 100%);
+            animation: openRight 6s ease-in-out infinite;
+        }
+        @keyframes openFront {
+            0%,100% { transform: rotateX(0deg); }
+            45%,60% { transform: rotateX(-62deg); }
+        }
+        @keyframes openBack {
+            0%,100% { transform: rotateX(0deg); }
+            45%,60% { transform: rotateX(62deg); }
+        }
+        @keyframes openLeft {
+            0%,100% { transform: rotateY(0deg); }
+            45%,60% { transform: rotateY(62deg); }
+        }
+        @keyframes openRight {
+            0%,100% { transform: rotateY(0deg); }
+            45%,60% { transform: rotateY(-62deg); }
+        }
+
+        /* 点击大图弹窗（lightbox） */
+        .ob-lightbox {
+            position: fixed; inset: 0;
+            background: rgba(20,20,30,0.85);
+            display: none;
+            align-items: center; justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+        .ob-lightbox.open { display: flex; }
+        .ob-lightbox img {
+            max-width: 90%; max-height: 85%;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        .ob-lightbox .ob-close {
+            position: absolute; top: 24px; right: 28px;
+            color: #fff; font-size: 30px; cursor: pointer;
+            background: none; border: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 第1页：首页 + 4张3D节气轮播 -->
+    <section class="page page1">
+        <h1 style="font-size: clamp(28px,6vw,48px); font-weight:bold;">四时流转，一卡知节气</h1>
+        <div class="hero-ph">
+            <img src="./images/hero-main.png" alt="四时流转主视觉">
+        </div>
+        <ul>
+            <li><a href="#page2">要点一 → 跳转到第二页</a></li>
+            <li><a href="#page3">要点二 → 跳转到第三页</a></li>
+        </ul>
+        <div class="shell">
+            <div class="content">
+                <div class="item"><a href="#"></a></div>
+                <div class="item"><a href="#"></a></div>
+                <div class="item"><a href="#"></a></div>
+                <div class="item"><a href="#"></a></div>
+            </div>
+        </div>
+    </section>
+
+  <!-- 第2页：倾斜悬浮卡片 -->
+    <section class="page page2" id="page2">
+        <h1>第二页｜节气卡片</h1>
+        <p style="padding:0 20px;text-align:center;max-width:700px;margin-bottom:28px;">
+            鼠标悬浮卡片，查看3D倾斜效果
+        </p>
+        <div class="page2-card-wrap">
+            <!-- 清明 -->
+            <div class="page2-card-box">
+                <div class="images">
+                    <img src="./images/qinming.png" alt="清明">
+                </div>
+                <div class="card-content">
+                    <h2>清明</h2>
+                    <p>踏青寻春，万物清明</p>
+                </div>
+            </div>
+            <!-- 大暑 -->
+            <div class="page2-card-box">
+                <div class="images">
+                    <img src="./images/dashu.png" alt="大暑">
+                </div>
+                <div class="card-content">
+                    <h2>大暑</h2>
+                    <p>夏日炎炎，万物茂盛</p>
+                </div>
+            </div>
+            <!-- 白露 -->
+            <div class="page2-card-box">
+                <div class="images">
+                    <img src="./images/bailu.png" alt="白露">
+                </div>
+                <div class="card-content">
+                    <h2>白露</h2>
+                    <p>秋露渐生，风凉叶黄</p>
+                </div>
+            </div>
+            <!-- 大寒 -->
+            <div class="page2-card-box">
+                <div class="images">
+                    <img src="./images/dahan.png" alt="大寒">
+                </div>
+                <div class="card-content">
+                    <h2>大寒</h2>
+                    <p>寒极岁暮，静待春归</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 第3页：折纸开合动画 -->
+    <section class="page page3" id="page3">
+        <h1>第三页｜折纸节气</h1>
+        <p style="padding:0 20px;text-align:center;max-width:700px;margin-bottom:10px;">
+            四张折面循环一开一合，点击任意折面可查看大图
+        </p>
+        <div class="origami-stage">
+            <!-- 四个角面图片可自定义：替换下面 4 个 src 与 data-src 即可 -->
+            <div class="fold fold-front" data-src="./image/6.png">
+                <img src="./image/6.png" alt="前面">
+            </div>
+            <div class="fold fold-back" data-src="./image/7.png">
+                <img src="./image/7.png" alt="后面">
+            </div>
+            <div class="fold fold-left" data-src="./image/8.png">
+                <img src="./image/8.png" alt="左面">
+            </div>
+            <div class="fold fold-right" data-src="./image/9.png">
+                <img src="./image/9.png" alt="右面">
+            </div>
+        </div>
+    </section>
+
+    <!-- 大图弹窗 -->
+    <div class="ob-lightbox" id="obLightbox">
+        <button class="ob-close" id="obClose">&times;</button>
+        <img id="obImg" src="" alt="大图">
+    </div>
+
+    <script>
+        // 图片缺失时隐藏裂图，露出父级渐变占位；后期图片就位后这段逻辑可保留，不影响正常图片
+        document.querySelectorAll('img').forEach(img => {
+            img.addEventListener('error', () => { img.style.display = 'none'; });
+        });
+
+        // 要点链接平滑滚动到对应页面（兜底修复 flex 布局下纯锚点定位不准）
+        document.querySelectorAll('a[href^="#page"]').forEach(link => {
+            link.addEventListener('click', e => {
+                const target = document.querySelector(link.getAttribute('href'));
+                if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    history.replaceState(null, '', link.getAttribute('href'));
+                }
+            });
+        });
+
+        const lightbox = document.getElementById('obLightbox');
+        const obImg = document.getElementById('obImg');
+        // 点击折面，弹出对应大图
+        document.querySelectorAll('.page3 .fold').forEach(fold => {
+            fold.addEventListener('click', () => {
+                obImg.src = fold.dataset.src;
+                lightbox.classList.add('open');
+            });
+        });
+        const closeBox = () => lightbox.classList.remove('open');
+        document.getElementById('obClose').addEventListener('click', closeBox);
+        lightbox.addEventListener('click', e => { if (e.target === lightbox) closeBox(); });
+    </script>
+</body>
+</html>
